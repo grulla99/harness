@@ -1,0 +1,133 @@
+<!-- answer-store — 퀴즈 답안 자동 저장 + 파일 내보내기 (드롭인)
+     `</body>` 직전에 그대로 붙인다. 페이지의 클래스 이름에 의존하지 않는다.
+
+     왜 필요한가 (2026-08-11):
+       퀴즈 채점을 페이지에 맡겼는데 그 채점은 키워드 매칭이라 신뢰할 수 없고,
+       사용자가 쓴 답은 새로고침하면 날아가서 **AI 가 대신 볼 방법도 없었다.**
+       "다 맞히기 전엔 정답 비공개" 만 지키고 답안 보존을 놓친 결과다.
+     역할 분담:
+       페이지의 키워드 채점 = **즉석 힌트**. 최종 채점은 내보낸 답안 파일을 AI 가 읽어서 한다. -->
+
+<style>
+  .as-bar{position:fixed;right:16px;bottom:16px;z-index:999;display:flex;gap:8px;align-items:center}
+  .as-bar button{background:var(--accent,#8b5cf6);color:#fff;border:0;border-radius:9px;
+    padding:10px 16px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;
+    box-shadow:0 3px 12px rgba(0,0,0,.18)}
+  .as-bar button.ghost{background:var(--panel,#fff);color:var(--dim,#666);
+    border:1px solid var(--line,#ddd)}
+  .as-note{font-size:11.5px;color:var(--dim,#666);background:var(--panel,#fff);
+    border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 10px;max-width:230px;line-height:1.45}
+  @media(max-width:620px){.as-bar{left:16px;right:16px;flex-wrap:wrap}.as-note{max-width:none}}
+</style>
+
+<div class="as-bar">
+  <span class="as-note" id="asNote">답은 자동 저장됩니다</span>
+  <button class="ghost" id="asClear">지우기</button>
+  <button id="asExport">답안 내보내기</button>
+</div>
+
+<script>
+(function(){
+  var KEY = "understand:" + (location.pathname || "page");
+  var note = document.getElementById("asNote");
+
+  function store(o){ try{ localStorage.setItem(KEY, JSON.stringify(o)); return true; }catch(e){ return false; } }
+  function load(){ try{ return JSON.parse(localStorage.getItem(KEY) || "{}"); }catch(e){ return {}; } }
+
+  /* 문항 텍스트는 클래스에 의존하지 않고 "가장 가까운 앞쪽 문단/제목" 에서 찾는다.
+     페이지마다 마크업이 달라도 동작해야 하기 때문. */
+  function questionOf(el){
+    var n = el;
+    for (var i=0; i<6 && n; i++){
+      n = n.parentElement;
+      if (!n) break;
+      var q = n.querySelector(".qtext, h3, h4, p, legend");
+      if (q && q.textContent.trim().length > 8) return q.textContent.trim().replace(/\s+/g," ");
+    }
+    return "(문항 텍스트를 찾지 못함)";
+  }
+
+  var areas  = Array.prototype.slice.call(document.querySelectorAll("textarea"));
+  var radios = Array.prototype.slice.call(document.querySelectorAll('input[type=radio]'));
+  var groups = [];
+  radios.forEach(function(r){ if (groups.indexOf(r.name) < 0 && r.name) groups.push(r.name); });
+
+  function snapshot(){
+    var data = { saved_at: new Date().toISOString(), sa: {}, mc: {} };
+    areas.forEach(function(t, i){ data.sa[t.id || ("ta"+i)] = t.value; });
+    groups.forEach(function(g){
+      var c = document.querySelector('input[name="'+g+'"]:checked');
+      if (c) {
+        var lab = c.closest("label");
+        data.mc[g] = { value: c.value, text: lab ? lab.textContent.trim().replace(/\s+/g," ") : "" };
+      }
+    });
+    return data;
+  }
+
+  var saveTimer = null, ok = true;
+  function save(){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function(){
+      ok = store(snapshot());
+      note.textContent = ok
+        ? "저장됨 · " + new Date().toLocaleTimeString()
+        : "⚠️ 브라우저 저장 불가 — 내보내기로 남기세요";
+    }, 250);
+  }
+
+  /* 복원 */
+  var prev = load();
+  if (prev && (prev.sa || prev.mc)) {
+    areas.forEach(function(t,i){
+      var v = (prev.sa||{})[t.id || ("ta"+i)];
+      if (v) t.value = v;
+    });
+    Object.keys(prev.mc||{}).forEach(function(g){
+      var r = document.querySelector('input[name="'+g+'"][value="'+prev.mc[g].value+'"]');
+      if (r) { r.checked = true; var l = r.closest("label"); if (l) l.classList.add("picked"); }
+    });
+    if (prev.saved_at) note.textContent = "이전 답 복원됨";
+  }
+
+  areas.forEach(function(t){ t.addEventListener("input", save); });
+  radios.forEach(function(r){ r.addEventListener("change", save); });
+
+  document.getElementById("asClear").addEventListener("click", function(){
+    if (!confirm("저장된 답을 지웁니다. 계속할까요?")) return;
+    try { localStorage.removeItem(KEY); } catch(e) {}
+    areas.forEach(function(t){ t.value = ""; });
+    radios.forEach(function(r){ r.checked = false; });
+    document.querySelectorAll("label.picked").forEach(function(l){ l.classList.remove("picked"); });
+    note.textContent = "지웠습니다";
+  });
+
+  document.getElementById("asExport").addEventListener("click", function(){
+    var d = snapshot(), out = [];
+    out.push("# 퀴즈 답안");
+    out.push("페이지: " + location.pathname);
+    out.push("제출: " + new Date().toLocaleString());
+    out.push("");
+    out.push("⚠️ 이 파일의 채점은 AI 가 한다. 페이지의 키워드 채점은 힌트일 뿐이다.");
+    out.push("");
+    groups.forEach(function(g){
+      var el = document.querySelector('input[name="'+g+'"]');
+      out.push("## [객관식] " + (el ? questionOf(el) : g));
+      out.push("답: " + (d.mc[g] ? d.mc[g].text : "(미응답)"));
+      out.push("");
+    });
+    areas.forEach(function(t,i){
+      out.push("## [주관식] " + questionOf(t));
+      out.push("답: " + ((d.sa[t.id || ("ta"+i)] || "").trim() || "(미응답)"));
+      out.push("");
+    });
+    var name = (location.pathname.split("/").pop() || "quiz").replace(/\.html?$/, "") + "-답안.txt";
+    var blob = new Blob([out.join("\n")], {type:"text/plain;charset=utf-8"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+    note.textContent = "내려받음: " + name + " — 대화창에 경로를 알려주세요";
+  });
+})();
+</script>

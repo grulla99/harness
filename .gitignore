@@ -1,0 +1,13 @@
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
+
+# work memory artifacts
+.harness/
+
+# logs / temp
+*.log
+tmp/

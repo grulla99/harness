@@ -1,0 +1,102 @@
+<!-- diagram-kit — `/이해` 구조 섹션에 그대로 붙여 쓰는 CSS 부품 4종.
+     세로 스택 하나로 때우는 실패를 막으려고 만든 것이다. 최소 두 종류를 섞어 쓴다.
+     색은 페이지의 --accent/--ok/--warn/--line/--dim 변수를 그대로 쓴다. -->
+
+<style>
+/* ── 공통 ── */
+.dk{border:1px solid var(--line);border-radius:11px;padding:18px;background:var(--bg);margin:12px 0}
+.dk-cap{font-size:13.5px;color:var(--dim);background:var(--code);border-radius:8px;padding:10px 13px;margin:10px 0 0}
+.dk-cap b{color:var(--ink)}
+.dk .new{border-color:var(--accent);border-width:2px}
+.dk .old{border-style:dashed;opacity:.75}
+.dk .badge{background:var(--accent);color:#fff;border-radius:99px;padding:1px 7px;font-size:10.5px;font-weight:700}
+.dk .badge.old{background:transparent;color:var(--dim);border:1px solid var(--line)}
+.dk .t{font-size:11.5px;font-weight:800;color:var(--dim);letter-spacing:.03em;margin-bottom:4px}
+.dk .b{font-size:13.5px;line-height:1.55}
+.dk .mut{color:var(--dim);font-size:12.5px}
+
+/* ① 분기 — 일직선이 아니라 갈라지는 곳을 보여준다 */
+.dk-branch{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
+.dk-branch .node{flex:1;min-width:150px;border:1px solid var(--line);border-radius:9px;padding:11px 13px;background:var(--panel)}
+.dk-branch .cond{flex:none;display:flex;align-items:center;justify-content:center;min-width:120px;
+  border:2px solid var(--warn);border-radius:9px;padding:11px;background:var(--warnbg);font-size:13px;font-weight:700;text-align:center}
+.dk-branch .arms{flex:1;min-width:200px;display:flex;flex-direction:column;gap:8px}
+.dk-branch .arm{border:1px solid var(--line);border-radius:9px;padding:9px 12px;background:var(--panel);font-size:13px}
+.dk-branch .arm.yes{border-color:var(--ok);background:var(--okbg)}
+.dk-branch .arm.no{border-color:var(--bad);background:var(--badbg)}
+.dk-branch .arm b{display:block;font-size:11px;color:var(--dim);letter-spacing:.03em}
+
+/* ② 전후 비교 — 세로로 잇지 말고 나란히 */
+.dk-ba{display:flex;gap:0;align-items:stretch;flex-wrap:wrap}
+.dk-ba .side{flex:1;min-width:230px;border:1px solid var(--line);border-radius:10px;padding:13px 15px;background:var(--panel)}
+.dk-ba .side.after{border-color:var(--accent);border-width:2px}
+.dk-ba .vs{flex:none;width:56px;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:12px}
+.dk-ba ul{margin:8px 0 0;padding-left:18px;font-size:13.5px}
+.dk-ba li{margin:5px 0}
+.dk-ba .gone{text-decoration:line-through;opacity:.55}
+.dk-ba .add{color:var(--ok);font-weight:600}
+@media(max-width:620px){.dk-ba .vs{width:100%;height:30px}}
+
+/* ③ 데이터 변화 — 단계 사이에 실제 값을 얹는다 */
+.dk-pipe{display:flex;gap:10px;align-items:center;flex-wrap:wrap;overflow-x:auto}
+.dk-pipe .stage{flex:none;border:1px solid var(--line);border-radius:9px;padding:10px 13px;background:var(--panel);min-width:130px}
+.dk-pipe .val{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--dim);
+  background:var(--code);border-radius:5px;padding:3px 7px;margin-top:6px;display:block;white-space:pre-wrap}
+.dk-pipe .arw{flex:none;color:var(--dim);font-size:15px}
+
+/* ④ 층 구조 — 쓰더라도 3~4 덩어리까지. 각 층에 신규/기존 배지를 반드시 단다 */
+.dk-layer{display:flex;flex-direction:column;gap:9px}
+.dk-layer .lyr{border:1px solid var(--line);border-radius:9px;padding:11px 13px;background:var(--panel);
+  display:flex;gap:12px;align-items:baseline}
+.dk-layer .lyr.new{border-color:var(--accent);border-width:2px}
+.dk-layer .lyr .who{flex:none;width:96px;font-size:11.5px;font-weight:800;color:var(--dim)}
+</style>
+
+<!-- ① 분기 ─────────────────────────────────────────────── -->
+<div class="dk">
+  <div class="dk-branch">
+    <div class="node new"><div class="t">신규 <span class="badge">이 PR</span></div>
+      <div class="b">입력 처리<span class="mut"><br>무엇이 들어오나</span></div></div>
+    <div class="cond">조건?<br><span class="mut">무엇으로 갈리나</span></div>
+    <div class="arms">
+      <div class="arm yes"><b>참일 때</b>어떻게 되나</div>
+      <div class="arm no"><b>거짓일 때</b>어떻게 되나 — <b>실패 경로도 반드시 그린다</b></div>
+    </div>
+  </div>
+</div>
+<p class="dk-cap">👀 <b>보실 곳</b>: 어디서 갈라지는지. 일직선이면 그림이 필요 없다.</p>
+
+<!-- ② 전후 비교 ─────────────────────────────────────────── -->
+<div class="dk">
+  <div class="dk-ba">
+    <div class="side"><div class="t">전 <span class="badge old">기존</span></div>
+      <ul><li>그대로인 것</li><li class="gone">사라진 것</li></ul></div>
+    <div class="vs">→</div>
+    <div class="side after"><div class="t">후 <span class="badge">이 PR</span></div>
+      <ul><li>그대로인 것</li><li class="add">새로 생긴 것</li></ul></div>
+  </div>
+</div>
+<p class="dk-cap">👀 <b>보실 곳</b>: 무엇이 남고 무엇이 바뀌었는지. 나란히 놓아야 대조가 된다.</p>
+
+<!-- ③ 데이터 변화 ───────────────────────────────────────── -->
+<div class="dk">
+  <div class="dk-pipe">
+    <div class="stage"><div class="t">1. 입력</div><code class="val">["A","B"]</code></div>
+    <span class="arw">→</span>
+    <div class="stage"><div class="t">2. 조회</div><code class="val">{A:ok, B:404}</code></div>
+    <span class="arw">→</span>
+    <div class="stage new"><div class="t">3. 판정 <span class="badge">신규</span></div>
+      <code class="val">A→복원, B→실패</code></div>
+  </div>
+</div>
+<p class="dk-cap">👀 <b>보실 곳</b>: 값이 단계마다 어떻게 생겼는지. <b>예시 값 없이 상자만 그리지 마라.</b></p>
+
+<!-- ④ 층 구조 (3~4 덩어리까지) ──────────────────────────── -->
+<div class="dk">
+  <div class="dk-layer">
+    <div class="lyr"><div class="who">입구</div><div class="b">기존 라우팅·인증 <span class="badge old">기존</span></div></div>
+    <div class="lyr new"><div class="who">본론</div><div class="b">이번에 추가된 판정 <span class="badge">이 PR</span></div></div>
+    <div class="lyr"><div class="who">바깥</div><div class="b">재사용한 외부 호출 <span class="badge old">기존</span></div></div>
+  </div>
+</div>
+<p class="dk-cap">👀 <b>보실 곳</b>: 세 덩어리 중 <b>가운데만 새것</b>. 층이 6개를 넘으면 묶어서 줄인다.</p>
